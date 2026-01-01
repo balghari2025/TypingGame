@@ -1,99 +1,96 @@
 import pygame
 import sys
 import random
+WIDTH, HEIGHT = 900, 600
+FPS = 60
+WORDS = ["sif", "jafer", "mamlook", "snum", "sifull", "tol","python", "java", "kotlin", "javascript", "html", "css", "react", "angular", "vue", "django", "flask", "ruby", "rails", "swift", "objectivec"]
 
-def new_word():
-    global word_x, word_y, text, chosen_word, press_word, speed
-    word_x = random.randint(100, 500)
-    word_y = 0
-    chosen_word = random.choice(llist)
-    press_word = ''
-    speed = 0.1
-    text = font.render(chosen_word, True, black)
+BLACK = (0, 0, 0)
+RED = (255, 0, 0)
+BLUE = (0, 0, 255)
+GREEN = (0, 200, 0)
+class TypingGame:
+    def __init__(self):
+        pygame.init()
+        self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        pygame.display.set_caption("Typing Game")
+        self.clock = pygame.time.Clock()
+        self.font = pygame.font.SysFont("Times New Roman", 42)
+        self.big_font = pygame.font.SysFont("Times New Roman", 55)
 
-pygame.init()
+        self.score = 0
+        self.speed = 0.2
+        self.reset_word()
+        try:
+            self.bg = pygame.image.load("1.png").convert()
+            self.bg = pygame.transform.scale(self.bg, (WIDTH, HEIGHT))
+        except:
+            self.bg = None
 
-red = (255, 0, 0)
-green = (0, 255, 0)
-blue = (0, 0, 255)
-black = (0, 0, 0)
+    def reset_word(self):
+        self.word = random.choice(WORDS)
+        self.typed = ""
+        self.x = random.randint(100, WIDTH - 200)
+        self.y = 0
 
-speed = 0.1
-point = 0
-press_word = ''
-x = 900
-y = 600
-llist = ["sif", "jafer", "mamlook", "snum", "sifull", "tol"]
+    def draw_text(self):
+        word_surface = self.font.render(self.word, True, BLACK)
+        typed_surface = self.font.render(self.typed, True, BLUE)
 
-font = pygame.font.SysFont('Times New Roman', 45)
-text1 = font.render('Hit space to restart the game', True, red)
+        self.screen.blit(word_surface, (self.x, self.y))
+        self.screen.blit(typed_surface, (self.x, self.y))
 
-window = pygame.display.set_mode((x, y))
-pygame.display.set_caption("Typing Game")
+        score_text = self.font.render(f"Score: {self.score}", True, BLACK)
+        self.screen.blit(score_text, (10, 10))
 
-try:
-    logo = pygame.image.load('png.png')
-    pygame.display.set_icon(logo)
-    
-    background1 = pygame.image.load('1.png')
-    background2 = pygame.image.load('py2.jpg')
-    background3 = pygame.image.load('py4.jpg')
-    background4 = pygame.image.load('py5.jpg')
+    def game_over(self):
+        msg = self.big_font.render("Game Over!", True, RED)
+        restart = self.font.render("Press SPACE to Restart", True, BLACK)
+        self.screen.blit(msg, (WIDTH//2 - 150, HEIGHT//2 - 60))
+        self.screen.blit(restart, (WIDTH//2 - 200, HEIGHT//2))
+        pygame.display.update()
+        waiting = True
+        while waiting:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
+                    sys.exit()
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                    self.score = 0
+                    self.speed = 1.2
+                    self.reset_word()
+                    waiting = False
 
-    # Attempt to load cloud.png, handle error if not found
-    cloud = pygame.image.load('py2.jpg')
-except pygame.error as e:
-    print(f"Error loading image: {e}")
-    cloud = None  # Set cloud to None if not found
+    def run(self):
+        running = True
+        while running:
+            self.clock.tick(FPS)
+            self.screen.fill((230, 230, 230))
 
-new_word()
+            if self.bg:
+                self.screen.blit(self.bg, (0, 0))
 
-while True:
-    if point >= 100:
-        window.blit(background4, (0, 0))
-    elif point >= 50:
-        window.blit(background3, (0, 0))
-    elif point >= 30:
-        window.blit(background2, (0, 0))
-    else:
-        window.blit(background1, (0, 0))
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
+                    sys.exit()
 
-    # Only blit the cloud if it exists
-    if cloud:
-        window.blit(cloud, (word_x, word_y))
-        
-    window.blit(text, (word_x, word_y))
-    word_y += speed
+                if event.type == pygame.KEYDOWN:
+                    key = pygame.key.name(event.key)
 
-    word_caption = font.render(f"{chosen_word}", True, black)
-    window.blit(word_caption, (10, 50))
-    point_caption = font.render(f"Score: {point}", True, black)
-    window.blit(point_caption, (10, 5))
+                    self.typed += key
+                    if self.word.startswith(self.typed):
+                        if self.word == self.typed:
+                            self.score += len(self.word)
+                            self.speed += 0.1
+                            self.reset_word()
+                    else:
+                        self.typed = ""
 
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            pygame.quit()
-            sys.exit()
-        elif event.type == pygame.KEYDOWN:
-            press_word += pygame.key.name(event.key)
-            if chosen_word.startswith(press_word.lower()):
-                text = font.render(press_word, True, blue)
-                if chosen_word == press_word.lower():
-                    point += len(chosen_word)
-                    new_word()
-            else:
-                text = font.render(press_word, True, red)
-                press_word = ''
-
-    if word_y >= y - 5:
-        window.blit(text1, (100, 260))
-        event = pygame.event.wait()
-        if event.type == pygame.QUIT:
-            pygame.quit()
-            sys.exit()
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_space:
-            point = 0
-            speed = 0.1
-            new_word()
-
-    pygame.display.update()
+            self.y += self.speed
+            self.draw_text()
+            if self.y > HEIGHT - 40:
+                self.game_over()
+            pygame.display.update()
+if __name__ == "__main__":
+    TypingGame().run()
